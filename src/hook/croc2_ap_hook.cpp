@@ -326,6 +326,11 @@ static bool is_vehicle_stage_wad(const std::string& wad) {
 #include "logic_rules.inc"
 static constexpr int kLogicStages = static_cast<int>(sizeof(kClearLogic) / sizeof(kClearLogic[0]));
 static constexpr uint32_t kLogicGoldenBit = 1u << 13;
+// The commit this DLL was built from. The pull-request and release workflows pass it in; a local build says so.
+#ifndef CROC2AP_BUILD_ID
+#define CROC2AP_BUILD_ID "local"
+#endif
+
 // Item -> bit, for abilities and door keys. Abilities use the bits of logic_rules.inc; the key to door d is bit
 // 14 + d. Jellies and Clockwork Gobbos are not here: they are counted (solo_consumable_kind).
 static uint64_t logic_item_bit(int id) {
@@ -547,6 +552,14 @@ static void solo_logic_repair_locked(std::mt19937_64& rng) {
     for (int loc = 0; loc < kSoloLocations; ++loc) reachable += taken[loc] ? 1 : 0;
     debug_log_locked("LOGIC solo seed: " + std::to_string(swaps) + " items moved into reach; " + std::to_string(reachable) +
                      " checks in logic with everything collected");
+    // Which build made this layout and with which settings, so a tester's log answers that by itself.
+    {
+        std::string doors;
+        for (int d = 0; d < 20; ++d) doors += (d ? "," : "") + std::to_string(static_cast<int>(g_state.door_perm[d]));
+        debug_log_locked(std::string("SEED build ") + CROC2AP_BUILD_ID + ": door_shuffle=" + std::to_string(g_state.door_shuffle) +
+                         " trap_weight=" + std::to_string(g_state.trap_weight) +
+                         " lock_level_access=" + (g_state.lock_level_access ? "1" : "0") + " doors=" + doors);
+    }
 }
 
 static void build_logical_item_pool_for_seed_locked(uint64_t seed) {
