@@ -51,7 +51,9 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p build
-          g++ -shared -std=c++17 -O2 -s -Wall -Wextra -static -static-libgcc -static-libstdc++ \
+          # The commit being built, stamped into the DLL and written to its debug log.
+          BUILD_SHA="${{ github.event.pull_request.head.sha || github.sha }}"
+          g++ -shared -std=c++17 -O2 -s -Wall -Wextra -DCROC2AP_BUILD_ID="\"${BUILD_SHA:0:7}\"" -static -static-libgcc -static-libstdc++ \
             src/hook/croc2_ap_hook.cpp src/hook/version.def \
             -o build/croc2_ap_hook.dll \
             -lws2_32 -lwinhttp -lgdi32 -luser32
@@ -99,6 +101,7 @@ jobs:
           cp Uninstall_Croc2AP.bat dist/package/
           cp Toggle_Vanilla_Mode.bat dist/package/
           cp README.md dist/package/
+          cp Collect_Report.bat dist/package/
           cd dist/package && 7z a "../${ZIP_NAME}" * && cd ../..
           ls -la dist/
 

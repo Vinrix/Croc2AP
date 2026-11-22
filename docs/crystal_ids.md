@@ -757,3 +757,128 @@ order they are collected; the same for a ring's eight. "Awarded" numbers are cry
 | 95-99 | Smash Box (5) | T4L6M001 | 123289, 9216, 78233 |
 | 100 | crystal | T4L6M001 | 122470, 9728, 34816 |
 
+# Boss stages
+
+The loose and box crystals of a boss stage are checks too, named "<boss> - White Crystal N". The crystals
+a boss hands out when it is beaten are not numbered: that award is the one check "Defeat <boss>".
+
+## T1B1 Soveena The Squid
+
+| Numbers | What | Map | Position |
+|---|---|---|---|
+| 1-5 | Smash Box (5) | T1B1M001 | 34754, 4096, 31481 |
+| 6 | crystal | T1B1M001 | 36864, 0, 26624 |
+| 7-11 | Smash Box (5) | T1B1M001 | 41600, 0, 45568 |
+| 12-16 | Smash Box (5) | T1B1M001 | 45696, 1536, 9088 |
+| 17-21 | Smash Box (5) | T1B1M001 | 61820, 1536, 22528 |
+| 22-26 | Smash Box (5) | T1B1M001 | 52224, 8192, 22400 |
+| 27 | crystal | T1B1M001 | 38912, 0, 26624 |
+| 28 | crystal | T1B1M001 | 40960, 0, 26624 |
+| 29 | crystal | T1B1M001 | 43008, 0, 26624 |
+| 30 | crystal | T1B1M001 | 45056, 0, 26624 |
+| 31 | crystal | T1B1M001 | 47104, 0, 23937 |
+| 32 | crystal | T1B1M001 | 47230, 0, 22145 |
+| 33 | crystal | T1B1M001 | 47106, 0, 19970 |
+| 34 | crystal | T1B1M001 | 47104, 0, 18432 |
+| 35 | crystal | T1B1M001 | 47104, 0, 16257 |
+| 36 | crystal | T1B1M001 | 46720, 0, 25728 |
+| 37 | crystal | T1B1M001 | 49152, 0, 22528 |
+| 38 | crystal | T1B1M001 | 51200, 0, 22528 |
+| 39 | crystal | T1B1M001 | 53504, 0, 22525 |
+| 40 | crystal | T1B1M001 | 55296, 0, 22528 |
+| 41 | crystal | T1B1M001 | 35706, 0, 27199 |
+| 42 | crystal | T1B1M001 | 34816, 0, 28672 |
+| 43 | crystal | T1B1M001 | 34942, 0, 30593 |
+| 44 | crystal | T1B1M001 | 34816, 0, 32768 |
+| 45 | crystal | T1B1M001 | 34816, 0, 34816 |
+| 46-50 | Smash Box (5) | T1B1M001 | 38016, 0, 45952 |
+
+## T1B2 Cannon Boat Keith
+
+| Numbers | What | Map | Position |
+|---|---|---|---|
+| 1 | crystal | T1B2M001 | 110592, 4096, 75776 |
+| 2 | crystal | T1B2M001 | 108544, 4096, 75776 |
+| 3 | crystal | T1B2M001 | 106496, 4096, 75776 |
+| 4 | crystal | T1B2M001 | 102400, 4096, 75776 |
+| 5 | crystal | T1B2M001 | 100352, 4096, 76288 |
+| 6 | crystal | T1B2M001 | 92160, 4096, 100352 |
+| 7 | crystal | T1B2M001 | 90112, 4096, 100352 |
+| 8 | crystal | T1B2M001 | 88064, 4096, 100352 |
+| 9 | crystal | T1B2M001 | 86099, 4096, 99663 |
+| 10 | crystal | T1B2M001 | 83966, 4096, 98045 |
+| 11 | crystal | T1B2M001 | 82090, 4096, 96940 |
+| 12 | crystal | T1B2M001 | 79998, 4096, 96509 |
+| 13 | crystal | T1B2M001 | 59392, 4096, 86016 |
+| 14 | crystal | T1B2M001 | 59392, 4096, 83968 |
+| 15 | crystal | T1B2M001 | 59392, 4096, 81920 |
+| 16 | crystal | T1B2M001 | 34816, 4096, 63488 |
+| 17 | crystal | T1B2M001 | 34816, 4096, 61440 |
+| 18 | crystal | T1B2M001 | 34816, 4096, 57344 |
+| 19 | crystal | T1B2M001 | 34816, 4096, 59392 |
+| 20 | crystal | T1B2M001 | 34816, 4096, 55296 |
+| 21 | crystal | T1B2M001 | 34816, 4096, 53248 |
+| 22 | crystal | T1B2M001 | 34816, 4096, 49152 |
+| 23 | crystal | T1B2M001 | 34816, 4096, 51200 |
+| 24 | crystal | T1B2M001 | 34304, 4096, 47104 |
+| 25 | crystal | T1B2M001 | 33280, 4096, 45056 |
+| 26-30 | Smash Box (5) | T1B2M001 | 59392, 2048, 90112 |
+| 31-35 | Smash Box (5) | T1B2M001 | 96256, 4096, 96256 |
+| 36-40 | Smash Box (5) | T1B2M001 | 52400, 2048, 71680 |
+| 41 | crystal | T1B2M001 | 104448, 4096, 75776 |
+| 42 | crystal | T1B2M001 | 98304, 4096, 77312 |
+| 43 | crystal | T1B2M001 | 59392, 0, 79872 |
+| 44 | crystal | T1B2M001 | 59392, 0, 88064 |
+| 45 | crystal | T1B2M001 | 18432, 0, 32768 |
+| 46 | crystal | T1B2M001 | 18432, 0, 34816 |
+| 47 | crystal | T1B2M001 | 18432, 0, 36864 |
+| 48 | crystal | T1B2M001 | 18944, 0, 38912 |
+| 49 | crystal | T1B2M001 | 19968, 0, 40960 |
+| 50 | crystal | T1B2M001 | 59392, 0, 90112 |
+
+## T2B1 Flavio the Thermal Fish
+
+No loose or box crystals.
+
+## T2B2 Lava Lamp Larry
+
+No loose or box crystals.
+
+## T3B1 Venus Fly Von-Trappe
+
+| Numbers | What | Map | Position |
+|---|---|---|---|
+| 1-5 | Smash Box Cave (5) | T3B1M001 | 29568, 5632, 107520 |
+| 6-10 | Smash Box Cave (5) | T3B1M001 | 11009, 0, 94722 |
+| 11-15 | Smash Box (5) | T3B1M001 | 36224, 0, 61696 |
+| 16-20 | Smash Box (5) | T3B1M001 | 57984, 0, 48512 |
+| 21-25 | Smash Box (5) | T3B1M001 | 47104, 0, 34816 |
+| 26-30 | Smash Box (5) | T3B1M001 | 50048, 4096, 70016 |
+| 31-35 | Smash Box Cave (5) | T3B1M001 | 89216, 4096, 25216 |
+| 36-40 | Smash Box Cave (5) | T3B1M001 | 82944, 4096, 7040 |
+| 41-45 | Smash Box (5) | T3B1M001 | 167038, 4096, 17537 |
+| 46-50 | Smash Box Cave (5) | T3B1M001 | 78336, 4096, 13440 |
+
+## T3B2 The Village Masher
+
+| Numbers | What | Map | Position |
+|---|---|---|---|
+| 1-5 | Smash Box Cave (5) | T3B2M001 | 24576, 8192, 16384 |
+| 6-10 | Smash Box Cave (5) | T3B2M001 | 37248, 8192, 19968 |
+| 11-15 | Smash Box Cave (5) | T3B2M001 | 19840, 4096, 45824 |
+| 16-20 | Smash Box Cave (5) | T3B2M001 | 33536, 4096, 45952 |
+| 21-25 | Smash Box Cave (5) | T3B2M001 | 21504, 4096, 23040 |
+| 26-30 | Smash Box Cave (5) | T3B2M001 | 23680, 8192, 82688 |
+| 31-35 | Smash Box Cave (5) | T3B2M001 | 29696, 8192, 82560 |
+| 36-40 | Smash Box Cave (5) | T3B2M001 | 21248, 8192, 64256 |
+| 41-45 | Smash Box Cave (5) | T3B2M001 | 21374, 8192, 70525 |
+| 46-50 | Smash Box Cave (5) | T3B2M001 | 10240, 8192, 75776 |
+
+## T4B1 Dante's Peak
+
+No loose or box crystals.
+
+## T4B2 Dante's Final Fight
+
+No loose or box crystals.
+
