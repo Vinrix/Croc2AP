@@ -3,7 +3,7 @@
 from typing import List
 from BaseClasses import CollectionState, MultiWorld
 from worlds.generic.Rules import set_rule
-from .locations import CONSUMABLE_NEED, LEVEL_MAPPING, LOCATION_NAME_TO_DATA, LOGIC
+from .locations import BOSS_LOGIC, CONSUMABLE_NEED, LEVEL_MAPPING, LOCATION_NAME_TO_DATA, LOGIC
 from .options import ColoredCrystalsMode, Croc2Options, Goal, ShufflePeteStore
 from .regions import VEHICLE_STAGE_WADS
 
@@ -164,12 +164,14 @@ def set_croc2_rules(multiworld: MultiWorld, player: int, options: Croc2Options) 
             ),
         )
 
-        # Boss Entrances. Boss doors are left as the game has them: a boss appears only when the village's
-        # stages are cleared (Dante's Peak: the Inca village's first two). So nothing needed elsewhere can sit
-        # behind a boss unless everything those clears take is reachable first.
-        for boss in hub["bosses"]:
+        # Boss Entrances. Boss doors are left as the game has them: a boss stage opens only when the village's
+        # stages are cleared (Dante's Peak: the Inca village's first two), and a village's second boss only after
+        # its first is beaten. What a boss stage's own checks need (its crystals, "Defeat <boss>") is on those
+        # locations (docs/logic.md), not on the door.
+        for boss_num, boss in enumerate(hub["bosses"]):
             boss_ent = multiworld.get_entrance(f"{hub_name} -> {boss['name']}", player)
-            boss_reqs = boss["requires"]
+            first_boss = BOSS_LOGIC[hub_idx * 2] if hub_idx * 2 < len(BOSS_LOGIC) else None
+            boss_reqs: List[List[str]] = first_boss["defeat"] if (boss_num == 1 and first_boss) else [[]]
             if boss["wad"] == "T4B1M001":
                 stage_clears = door_clears(hub, (1, 2))
             elif hub["id"] == "inca_village":
@@ -183,7 +185,7 @@ def set_croc2_rules(multiworld: MultiWorld, player: int, options: Croc2Options) 
                     boss_ent,
                     lambda state, reqs=boss_reqs, jp=req_jigsaws, sc=stage_clears: (
                         state.has("Jigsaw Piece", player, jp)
-                        and has_all_requirements(state, player, options, reqs)
+                        and meets_dnf(state, player, options, reqs)
                         and clears_met(state, sc)
                     ),
                 )
@@ -191,7 +193,7 @@ def set_croc2_rules(multiworld: MultiWorld, player: int, options: Croc2Options) 
                 set_rule(
                     boss_ent,
                     lambda state, reqs=boss_reqs, sc=stage_clears: (
-                        has_all_requirements(state, player, options, reqs) and clears_met(state, sc)
+                        meets_dnf(state, player, options, reqs) and clears_met(state, sc)
                     ),
                 )
 

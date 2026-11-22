@@ -40,6 +40,16 @@ def _load_logic() -> List[dict]:
 LOGIC: List[dict] = _load_logic()
 
 
+def _load_boss_logic() -> List[dict]:
+    """Per boss stage, in the mod's boss order (two per village): what beating the boss takes ("defeat") and what
+    each of the stage's numbered crystals needs ("numbers"; None where the stage has no such crystal)."""
+    raw = pkgutil.get_data(__package__ or "worlds.croc2", "data/logic_compiled.json")
+    return json.loads(raw.decode("utf-8")).get("bosses", []) if raw else []
+
+
+BOSS_LOGIC: List[dict] = _load_boss_logic()
+
+
 def _load_consumable_need() -> Dict[str, int]:
     """How many of each consumable must be held before a check behind one of its markers is in logic."""
     raw = pkgutil.get_data(__package__ or "worlds.croc2", "data/logic_compiled.json")
@@ -83,6 +93,33 @@ def _build_full_location_table() -> List[dict]:
                     "requires_dnf": c_dnf,
                 })
             stage_idx += 1
+    # Boss stages: their loose and box crystals are checks too (IDs 7213001.. = crystal stages 20..27, the
+    # mod's boss order), and "Defeat <boss>" is the one check for the crystals a boss hands out when beaten.
+    boss_idx = 0
+    for hub in LEVEL_MAPPING["hubs"]:
+        for boss in hub["bosses"]:
+            info = BOSS_LOGIC[boss_idx] if boss_idx < len(BOSS_LOGIC) else None
+            if info is not None:
+                for c_idx, c_dnf in enumerate(info["numbers"], 1):
+                    if c_dnf is None:
+                        continue
+                    base_locs.append({
+                        "id": 7211000 + (20 + boss_idx) * 100 + c_idx,
+                        "name": f"{boss['name']} - White Crystal {c_idx}",
+                        "region": f"{hub['name']} - {boss['name']}",
+                        "category": "White Crystals",
+                        "wad": boss["wad"],
+                        "door_id": boss["door_id"],
+                        "crystal_index": c_idx,
+                        "stage_index": 20 + boss_idx,
+                        "boss_stage": True,
+                        "requires": [],
+                        "requires_dnf": c_dnf,
+                    })
+                for entry in base_locs:
+                    if entry.get("category") == "Bosses" and entry.get("wad") == boss["wad"]:
+                        entry["requires_dnf"] = info["defeat"]
+            boss_idx += 1
     # Coloured crystals, Golden Gobbos and stage clears of the mapped stages take their requirement from the
     # same logic. Location names are "<stage name> - <Colour> Crystal" / "- Golden Gobbo" / "- Stage Clear".
     for entry in base_locs:

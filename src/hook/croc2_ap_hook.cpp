@@ -82,6 +82,8 @@ static std::atomic<bool> g_tail_lock_active{false}; // Tail Whack (locked, or th
 static std::atomic<bool> g_flip_lock_active{false}; // Long Jump (front flip)
 static std::atomic<bool> g_high_jump_lock_active{false}; // High Jump (the jump out of a stomp)
 static std::atomic<bool> g_lead_boots_active{false};     // Lead Boots trap: no jumping at all
+static std::atomic<bool> g_claws_lock_active{false};     // Climbing Claws: grabbing monkey bars and climbable walls
+static std::atomic<bool> g_climb_refused{false};         // set when that lock has just refused a grab (for the message)
 static std::atomic<bool> g_gloves_lock_active{false};    // Power Gloves: picking up carryable objects (Hooked_SetPickable)
 static std::atomic<bool> g_lever_lock_active{false};     // Lever Wrench: tail-hit levers (Hooked_RegisterEvent)
 static std::atomic<bool> g_cart_lock_active{false};      // Mine Cart: the carts ignore Croc standing on them
@@ -222,6 +224,26 @@ static int find_stage_index_by_wad(const std::string& wad) {
         }
     }
     return -1;
+}
+
+// "Crystal stages": every map whose loose and box crystals are numbered checks. 0..19 are the stage doors'
+// stages; 20..27 are the eight boss stages, in this order (the same order as the boss checks).
+static constexpr int kCrystalStages = 28;
+static constexpr const char* kBossStageWads[8] = {"T1B1M001", "T1B2M001", "T2B1M001", "T2B2M001",
+                                                  "T3B1M001", "T3B2M001", "T4B1M001", "T4B2M001"};
+static constexpr const char* kBossStageNames[8] = {"Soveena The Squid", "Cannon Boat Keith", "Flavio the Thermal Fish",
+                                                   "Lava Lamp Larry", "Venus Fly Von-Trappe", "The Village Masher",
+                                                   "Dante's Peak", "Dante's Final Fight"};
+static int crystal_stage_index_by_wad(const std::string& wad) {
+    const int st = find_stage_index_by_wad(wad);
+    if (st >= 0 || wad.size() < 4) return st;
+    for (int b = 0; b < 8; ++b) {
+        if (std::strncmp(kBossStageWads[b], wad.c_str(), 4) == 0) return 20 + b;
+    }
+    return -1;
+}
+static const char* crystal_stage_name(int st) {
+    return st < 20 ? kStageDoors[st].level_name : kBossStageNames[st - 20];
 }
 
 static std::string coords_to_wad(const MapCoords& m) {
@@ -386,14 +408,44 @@ static bool logic_met(const LogicRef& r, uint64_t have) {
 }
 // A solo seed's checks, as one list: 0..179 are stage*9 + sub (0-2 crystal-count milestones, 3-7 coloured
 // crystals Red, Blue, Green, Yellow, Purple, 8 stage clear); 180..2179 are stage*100 + (crystal number - 1).
-static constexpr int kSoloLocations = SOLO_CHECK_POOL_SIZE + 2000;
+// After those come the boss stages' crystals (crystal stages 20..27, another 800) and then the eight
+// "Defeat <boss>" checks.
+static constexpr int kSoloCrystalSlots = kCrystalStages * 100;
+static constexpr int kSoloBossBase = SOLO_CHECK_POOL_SIZE + kSoloCrystalSlots;
+static constexpr int kSoloLocations = kSoloBossBase + 8;
 static int& solo_item_at(int loc) {
-    return loc < SOLO_CHECK_POOL_SIZE ? g_state.solo_check_items[loc] : g_state.solo_white_crystal_items[loc - SOLO_CHECK_POOL_SIZE];
+    if (loc < SOLO_CHECK_POOL_SIZE) return g_state.solo_check_items[loc];
+    if (loc < kSoloBossBase) return g_state.solo_white_crystal_items[loc - SOLO_CHECK_POOL_SIZE];
+    return g_state.solo_boss_items[loc - kSoloBossBase];
+}
+// Can boss b's stage be entered? The boss doors are left as the game has them: a boss appears only when the
+// stages behind its village's doors are cleared (Dante's Peak: the two real Inca doors), and a village's second
+// boss only after the first is beaten. `have` is SoloHave::effective().
+static bool solo_boss_open(int b, uint64_t have) {
+    const int v = b / 2;
+    int first_door = v * 5, last_door = v * 5 + 4;
+    if (v == 3) last_door = (b == 6) ? 16 : 18;
+    for (int d = first_door; d <= last_door; ++d) {
+        const int st = g_state.door_perm[d];
+        if (d > 0 && g_state.lock_level_access && !(have & (1ull << (14 + d)))) return false;
+        if (st >= 0 && st < kLogicStages && !logic_met(kClearLogic[st], have)) return false;
+    }
+    if ((b & 1) && !logic_met(kBossDefeatLogic[b - 1], have)) return false;
+    return true;
 }
 // `have` is SoloHave::effective().
 static bool solo_location_reachable(int loc, uint64_t have) {
+    if (loc >= kSoloBossBase) { // "Defeat <boss>"; beating the last boss ends the game, so nothing is put there
+        const int b = loc - kSoloBossBase;
+        return b != 7 && solo_boss_open(b, have) && logic_met(kBossDefeatLogic[b], have);
+    }
     const bool white = loc >= SOLO_CHECK_POOL_SIZE;
     const int stage = white ? (loc - SOLO_CHECK_POOL_SIZE) / 100 : loc / 9;
+    if (white && stage >= 20) { // a boss stage's crystal
+        if (g_state.shuffle_white_crystals != 3) return false;
+        const int b = stage - 20;
+        return solo_boss_open(b, have) && logic_met(kBossCrystalLogic[b][(loc - SOLO_CHECK_POOL_SIZE) % 100], have);
+    }
     if (stage < 0 || stage >= kLogicStages) return false; // the 20th door has no real stage behind it
     int door = -1;
     for (int d = 0; d < 20; ++d) if (g_state.door_perm[d] == stage) { door = d; break; }
@@ -435,8 +487,10 @@ static bool solo_item_is_filler(int id) {
 // Golden Gobbo area).
 static bool solo_location_is_dead(int loc) {
     const uint64_t everything = ~0ull;
+    if (loc >= kSoloBossBase) return loc - kSoloBossBase == 7 || !logic_met(kBossDefeatLogic[loc - kSoloBossBase], everything);
     if (loc >= SOLO_CHECK_POOL_SIZE) {
         const int stage = (loc - SOLO_CHECK_POOL_SIZE) / 100;
+        if (stage >= 20) return !logic_met(kBossCrystalLogic[stage - 20][(loc - SOLO_CHECK_POOL_SIZE) % 100], everything);
         return stage >= kLogicStages || !logic_met(kCrystalLogic[stage][(loc - SOLO_CHECK_POOL_SIZE) % 100], everything);
     }
     const int stage = loc / 9, sub = loc % 9;
@@ -820,6 +874,10 @@ static void build_logical_item_pool_for_seed_locked(uint64_t seed) {
     for (size_t i = 0; i < wc_remaining_slots.size(); ++i) {
         g_state.solo_white_crystal_items[wc_remaining_slots[i]] = wc_pool[i];
     }
+    // The boss stages' crystals and the eight "Defeat <boss>" checks start as filler; in "every white crystal
+    // is a check" mode the repair below shuffles them in with everything else.
+    for (int i = 2000; i < kSoloCrystalSlots; ++i) g_state.solo_white_crystal_items[i] = filler_cycle[i % 3];
+    for (int b = 0; b < 8; ++b) g_state.solo_boss_items[b] = 7200150;
     // The trap settings. trap_weight is the percent of filler that is a trap, as in the Archipelago world: every
     // check holding Croc Crystals or a trap is rolled again, a trap with that chance and Croc Crystals otherwise.
     // 0 means no traps at all. fire_breakout_trap off leaves that trap out.
@@ -864,7 +922,8 @@ static void sync_state_to_save_footer_locked() {
         }
         std::memcpy(footer->checks_claimed, g_state.checks_claimed, 24);
         std::memcpy(footer->extra_checks, g_state.extra_checks, sizeof(footer->extra_checks));
-        std::memcpy(footer->white_crystals_claimed, g_state.white_crystals_claimed, sizeof(g_state.white_crystals_claimed));
+        std::memcpy(footer->white_crystals_claimed, g_state.white_crystals_claimed, sizeof(footer->white_crystals_claimed));
+        std::memcpy(footer->boss_crystals_claimed, g_state.white_crystals_claimed[20], sizeof(footer->boss_crystals_claimed));
         footer->red_jellies = static_cast<uint8_t>(g_state.red_jellies);
         footer->blue_jellies = static_cast<uint8_t>(g_state.blue_jellies);
         footer->green_jellies = static_cast<uint8_t>(g_state.green_jellies);
@@ -933,7 +992,8 @@ static void restore_state_from_save_footer_locked(const Croc2RandoSaveFooter& fo
     }
     std::memcpy(g_state.checks_claimed, footer.checks_claimed, 24);
     std::memcpy(g_state.extra_checks, footer.extra_checks, sizeof(g_state.extra_checks));
-    std::memcpy(g_state.white_crystals_claimed, footer.white_crystals_claimed, sizeof(g_state.white_crystals_claimed));
+    std::memcpy(g_state.white_crystals_claimed, footer.white_crystals_claimed, sizeof(footer.white_crystals_claimed));
+    std::memcpy(g_state.white_crystals_claimed[20], footer.boss_crystals_claimed, sizeof(footer.boss_crystals_claimed));
 
     // Apply any Archipelago items received this session that this save hasn't seen yet
     // (e.g. delivered on the Title Screen before the save was loaded).
@@ -1130,7 +1190,7 @@ static void claim_solo_check_locked(int stage_idx, int sub_check_idx, const std:
 }
 
 static bool claim_white_crystal_check_locked(int stage_idx, int crystal_num_1_to_100) {
-    if (stage_idx < 0 || stage_idx >= 20 || crystal_num_1_to_100 < 1 || crystal_num_1_to_100 > 100) {
+    if (stage_idx < 0 || stage_idx >= kCrystalStages || crystal_num_1_to_100 < 1 || crystal_num_1_to_100 > 100) {
         return false;
     }
     int c_zero = crystal_num_1_to_100 - 1;
@@ -1165,7 +1225,7 @@ static bool claim_white_crystal_check_locked(int stage_idx, int crystal_num_1_to
     g_state.white_crystals_claimed[stage_idx][byte_idx] |= bit_mask;
 
     int location_id = 7211000 + stage_idx * 100 + crystal_num_1_to_100;
-    std::string desc = std::string(kStageDoors[stage_idx].level_name) +
+    std::string desc = std::string(crystal_stage_name(stage_idx)) +
                        " - White Crystal #" + std::to_string(crystal_num_1_to_100);
     g_state.pending_events_json.push_back(
         "{\"event\":\"location_checked\",\"location_id\":" + std::to_string(location_id) +
@@ -1278,6 +1338,8 @@ static std::vector<int> all_claimed_location_ids_locked() {
                                        : kStageDoors[stage].stage_clear_loc_id + (sub - 2));
             }
         }
+    }
+    for (int stage = 0; stage < kCrystalStages; ++stage) { // 20..27 are the boss stages
         for (int c = 0; c < 100; ++c) {
             if (g_state.white_crystals_claimed[stage][c / 8] & (1u << (c % 8))) {
                 ids.push_back(7211000 + stage * 100 + c + 1);
@@ -2076,10 +2138,13 @@ static std::string handle_command_locked(const std::string& req) {
                 if (!seen[loc] && solo_location_reachable(loc, eff)) fresh.push_back(loc);
             }
             if (fresh.empty()) break;
-            int per_stage[20] = {0};
-            for (int loc : fresh) ++per_stage[loc >= SOLO_CHECK_POOL_SIZE ? (loc - SOLO_CHECK_POOL_SIZE) / 100 : loc / 9];
+            // 0..19 the stage doors' stages, 20..27 the boss stages' crystals, 28 the "Defeat <boss>" checks
+            int per_stage[29] = {0};
+            for (int loc : fresh) {
+                ++per_stage[loc >= kSoloBossBase ? 28 : loc >= SOLO_CHECK_POOL_SIZE ? (loc - SOLO_CHECK_POOL_SIZE) / 100 : loc / 9];
+            }
             ss << (sphere ? "," : "") << "{\"checks\":" << fresh.size() << ",\"stages\":[";
-            for (int s = 0; s < 20; ++s) ss << (s ? "," : "") << per_stage[s];
+            for (int s = 0; s < 29; ++s) ss << (s ? "," : "") << per_stage[s];
             ss << "],\"items\":[";
             bool first = true;
             for (int loc : fresh) {
@@ -3574,7 +3639,18 @@ static void report_completion_on_exit_locked(const MapCoords& left, const MapCoo
     for (int b = 0; b < 8; ++b) {
         MapCoords boss_coords{};
         if (wad.compare(0, 4, kBossWads[b], 0, 4) != 0 || !wad_to_coords(kBossWads[b], boss_coords)) continue;
-        if (map_clear_flag_set(boss_coords)) claim_extra_check_locked(EXTRA_CHECK_BOSS + b, kBossNames[b]);
+        if (map_clear_flag_set(boss_coords) && claim_extra_check_locked(EXTRA_CHECK_BOSS + b, kBossNames[b])) {
+            // Solo: this one check stands for the crystals the boss hands out, and gives the seed's item for it.
+            const bool multiworld = g_state.conn.ap_server_connected || g_state.multiworld_session;
+            const int item_id = g_state.solo_boss_items[b];
+            if (!multiworld && item_id > 0) {
+                std::string item_name;
+                ItemImportance imp = ItemImportance::PROGRESSION;
+                get_ap_item_info(item_id, item_name, imp);
+                g_state.add_log(std::string("Check [") + kBossNames[b] + "] -> " + item_name);
+                apply_ap_item_by_id_locked(item_id, "Croc", kBossNames[b], false, true);
+            }
+        }
         break;
     }
 }
@@ -4119,7 +4195,6 @@ static uint32_t __fastcall Hooked_ReadInput(void* input_ctx) {
 
     int dmg_to_apply = 0;
     int pots_to_apply = 0;
-    bool detach_climb_after_unlock = false;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         auto* curr = reinterpret_cast<MapCoords*>(g_exe_base + RVA_CURR_MAP_TRIBE);
@@ -4250,6 +4325,7 @@ static uint32_t __fastcall Hooked_ReadInput(void* input_ctx) {
             g_high_jump_lock_active.store(false);
             g_lead_boots_active.store(false);
             g_gloves_lock_active.store(false);
+            g_claws_lock_active.store(false);
             g_lever_lock_active.store(false);
             g_cart_lock_active.store(false);
         }
@@ -4305,45 +4381,14 @@ static uint32_t __fastcall Hooked_ReadInput(void* input_ctx) {
                 }
             }
 
-            // Gating climbing claws: prevent grabbing climb surfaces by zeroing RVA_CLIMB_ALLOWED_BYTE
-            // and if Croc attaches to a climbing wall or monkey bars without claws, immediately detach him natively!
-            if (!g_state.abilities.climbing_claws) {
-                *reinterpret_cast<uint8_t*>(g_exe_base + RVA_CLIMB_ALLOWED_BYTE) = 0;
-                int32_t wall_climbing = *reinterpret_cast<int32_t*>(g_exe_base + RVA_CLIMB_ACTIVE_STATE_FLAG);
-                int32_t bar_climbing  = *reinterpret_cast<int32_t*>(g_exe_base + 0x00BD1B60);
-                // Croc's script state (var 175): 49152 on a climbable wall, 53248 on monkey bars (recorded in play).
-                // The two flags above were not always set when he was climbing.
-                bool script_climbing = false;
-                if (uint8_t* cc = *reinterpret_cast<uint8_t**>(g_exe_base + RVA_PLAYER_PTR)) {
-                    if (readable_memory(cc + 0x118, 8)) {
-                        const int32_t* cv = *reinterpret_cast<int32_t* const*>(cc + 0x118);
-                        if (cv && readable_memory(cv + 175, 4)) script_climbing = cv[175] == 49152 || cv[175] == 53248;
-                    }
-                }
-                // Only Croc's own script state decides that he is climbing. The two native values used to trigger
-                // this as well, and were cleared here; but one of them is set in Sailor Village while Croc is just
-                // standing talking to the first Gobbo (state 4096, on foot), which showed "Climbing Claws
-                // Required!" there. What they really hold is not known, so they are no longer acted on or
-                // written; a change is logged so it can be worked out.
-                if (g_state.debug_watch && !script_climbing) {
-                    static int32_t s_prev_wall = 0, s_prev_bar = 0;
-                    if (wall_climbing != s_prev_wall || bar_climbing != s_prev_bar) {
-                        char nb[128];
-                        std::snprintf(nb, sizeof(nb), "CLIMB native values while not climbing: BD19A0 %d -> %d, BD1B60 %d -> %d",
-                                      s_prev_wall, wall_climbing, s_prev_bar, bar_climbing);
-                        debug_log_locked(nb);
-                        s_prev_wall = wall_climbing;
-                        s_prev_bar = bar_climbing;
-                    }
-                }
-                if (script_climbing) {
-                    // g_mutex is already held here (this whole block runs under the lock taken at the top of
-                    // Hooked_ReadInput). Locking it again threw std::system_error ("resource deadlock would
-                    // occur") and crashed the game whenever Croc touched a climbable surface without claws.
-                    trigger_climb_blocked_toast_locked();
-                    detach_climb_after_unlock = true; // game call deferred until the lock is released
-                }
-            }
+            // Climbing Claws: locked inside Croc's script (Hooked_StratReadValue), where he asks the game what kind
+            // of surface he is touching. This only shows the message when the lock has just refused a grab.
+            // (The lock used to be three native memory values and a native "detach" call taken on trust. One of
+            // the values turned out to be set while Croc talks to a Gobbo, another is an unrelated latch that was
+            // being zeroed every frame, and the detach did nothing: Croc crossed a whole monkey bar section with
+            // the message showing. None of them is touched any more.)
+            g_claws_lock_active.store(!g_state.abilities.climbing_claws);
+            if (g_climb_refused.exchange(false)) trigger_climb_blocked_toast_locked();
 
             // The game cycles the item wheel on L2/R2 itself. The mod used to do it too, which skipped an item
             // on every press.
@@ -4492,10 +4537,6 @@ static uint32_t __fastcall Hooked_ReadInput(void* input_ctx) {
     }
 
     release_unlocked_objects();
-    if (detach_climb_after_unlock) {
-        using FnDetachAllClimb = void(__fastcall*)();
-        reinterpret_cast<FnDetachAllClimb>(g_exe_base + 0x0020E130)();
-    }
 
     drain_pending_native_inventory_grants();
     return buttons;
@@ -5146,6 +5187,21 @@ static void __fastcall Hooked_StratReadValue(void* strat, void* source, int32_t 
             *reinterpret_cast<int32_t*>(*reinterpret_cast<uintptr_t*>(cs + 0x130) - 4) = 0;
         }
     }
+    // Climbing Claws lock. Croc's script grabs a surface when the game says he is touching one: value 18 reads
+    // 53248 at monkey bars ("value 18 == 53248" leads to "state = 53248"), value 17 reads 49152 at a climbable
+    // wall ("value 17 == 49152" leads to "state = 49152"). While Climbing Claws is locked those two answers read
+    // as 0 to Croc's script, so he never takes hold; everything else they report is left alone.
+    if ((which == 17 || which == 18) && g_claws_lock_active.load(std::memory_order_relaxed) &&
+        strat == *reinterpret_cast<void**>(g_exe_base + RVA_PLAYER_PTR)) {
+        uint8_t* ks = static_cast<uint8_t*>(strat);
+        if (*reinterpret_cast<int32_t*>(ks + 0x138) > 0) {
+            int32_t* ktop = reinterpret_cast<int32_t*>(*reinterpret_cast<uintptr_t*>(ks + 0x130) - 4);
+            if (*ktop == (which == 18 ? 53248 : 49152)) {
+                *ktop = 0;
+                g_climb_refused.store(true, std::memory_order_relaxed);
+            }
+        }
+    }
     // Lead Boots trap: Croc's own script never sees Jump (every jump, on foot, swimming or climbing, starts from
     // one of his reads of values 42, 44 or 144). The controller is left alone.
     if ((which == 42 || which == 44 || which == 144) && g_lead_boots_active.load(std::memory_order_relaxed) &&
@@ -5385,10 +5441,18 @@ static void __fastcall Hooked_GainCrystal(void* strat) {
         // removed, e.g. from a box he just smashed again) doesn't count again: no counter tick and no new check.
         if (g_state.is_mod_enabled_toggle() && g_state.is_randomizer_active() && g_state.save_locked_to_mod) {
             int repeat = coloured ? -1 : find_collected_crystal_locked(sp, 1, true);
-            crystal_stage = find_stage_index_by_wad(g_state.current_wad);
+            crystal_stage = crystal_stage_index_by_wad(g_state.current_wad);
             number_crystals = !coloured && crystal_stage >= 0 && g_state.shuffle_white_crystals == 3;
             if (number_crystals) {
                 crystal_source = find_crystal_source_locked(sp, crystal_stage);
+                // In a boss stage only real crystal objects are numbered ("crystal", or "Blank" while a box's
+                // crystal is flying). What the boss itself hands out when beaten must not use up a nearby
+                // box's numbers: that award is the one check "Defeat <boss>".
+                if (crystal_stage >= 20) {
+                    const char* nm = *reinterpret_cast<const char**>(sp + 0x30);
+                    const bool real = nm && readable_memory(nm, 8) && (!std::strcmp(nm, "crystal") || !std::strcmp(nm, "Blank"));
+                    if (!real) crystal_source = nullptr;
+                }
                 // A box or ring is known by its numbers, not by where its crystals happened to land: it counts
                 // until its own numbers are used up, then never again.
                 if (crystal_source && crystal_source->kind != CRYSTAL_LOOSE) {

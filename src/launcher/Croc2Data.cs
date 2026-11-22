@@ -111,13 +111,19 @@ namespace Croc2Launcher
         {
             string name;
             if (LocationNames.TryGetValue(locId, out name)) return name;
-            if (locId >= 7211001 && locId <= 7213000)
+            if (locId >= 7211001 && locId <= 7213800)
             {
                 long offset = locId - 7211000;
                 // 7211000 + stage * 100 + number, with numbers 1..100 (so stage 0 number 100 is offset 100).
+                // Stages 20..27 are the boss stages, in the mod's boss order.
                 int stage = (int)((offset - 1) / 100);
                 int crystal = (int)((offset - 1) % 100) + 1;
-                string stageName = (stage >= 0 && stage < Croc2DataGenerated.Stages.Length)
+                string[] bossStages = {
+                    "Soveena The Squid", "Cannon Boat Keith", "Flavio the Thermal Fish", "Lava Lamp Larry",
+                    "Venus Fly Von-Trappe", "The Village Masher", "Dante's Peak", "Dante's Final Fight"
+                };
+                string stageName = (stage >= 20 && stage < 28) ? bossStages[stage - 20]
+                    : (stage >= 0 && stage < Croc2DataGenerated.Stages.Length)
                     ? Croc2DataGenerated.Stages[stage] : "Stage " + (stage + 1);
                 return stageName + " - White Crystal " + crystal;
             }

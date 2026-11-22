@@ -40,6 +40,9 @@ def create_croc2_regions(
             if wc_mode == ShuffleWhiteCrystals.option_none:
                 return False
             c_idx = loc_entry.get("crystal_index", 0)
+            if loc_entry.get("boss_stage"):
+                # A boss stage's crystals are checks only when every white crystal is.
+                return wc_mode == ShuffleWhiteCrystals.option_all_100
             if wc_mode == ShuffleWhiteCrystals.option_milestones_50:
                 return c_idx in (50, 100)
             if wc_mode == ShuffleWhiteCrystals.option_milestones_10:

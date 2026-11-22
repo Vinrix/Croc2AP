@@ -66,9 +66,7 @@ constexpr uintptr_t RVA_FN_CLIMB_REJECT_FALLBACK = 0x00069C20;
 constexpr uintptr_t RVA_CLIMB_DISPATCH_SLOT      = 0x007FA070;
 constexpr uintptr_t RVA_CLIMB_SURFACE_TYPE       = 0x00BC8310; // int32_t non-zero when touching climbable surface
 constexpr uintptr_t RVA_CLIMB_WALL_STATE_2       = 0x00BC832C; // int32_t cleared when climb disallowed
-constexpr uintptr_t RVA_CLIMB_ALLOWED_BYTE       = 0x00BD1361; // uint8_t 1 when allowed to grab wall
 constexpr uintptr_t RVA_CLIMB_TOUCH_SURFACE_FLAG = 0x00BD1930; // int32_t non-zero when touching climbable wall/vine
-constexpr uintptr_t RVA_CLIMB_ACTIVE_STATE_FLAG  = 0x00BD19A0; // int32_t 1 when climbing wall/vine
 
 // Strat VM pickup opcodes and their dispatch table slots. What each one does was read from its handler and
 // from the scripts that run it (docs/level_objects.md, "Every pickup, traced").
@@ -190,6 +188,8 @@ struct Croc2RandoSaveFooter {
     uint8_t items_delivered[4] = {0};
     // Added later; zero on older saves. See ModState::borrowed_clear (bit = stage index, low byte first).
     uint8_t borrowed_clear[3] = {0};
+    // Added later; zero on older saves. The numbered crystals of the eight boss stages (crystal stages 20..27).
+    uint8_t boss_crystals_claimed[8][13] = {{0}};
 };
 #pragma pack(pop)
 // The footer sits at RVA_RANDO_SAVE_FOOTER_OFF (0x17800) inside the game's 0x17A30-byte save table.
@@ -343,13 +343,16 @@ struct ModState {
     int trap_weight = 20;
     bool fire_breakout_trap = true;
 
-    // Solo / Seed-linked check pool (180 logical checks + 2000 individual white crystal checks across all 20 stages)
+    // Solo seed layout: 180 logical checks, then 100 crystal slots for each of the 28 crystal stages, then the 8 boss checks
     uint8_t door_perm[20] = {0};
     int solo_check_items[SOLO_CHECK_POOL_SIZE] = {0};
-    int solo_white_crystal_items[2000] = {0};
+    // 100 per crystal stage: 0..19 the stage doors' stages, 20..27 the boss stages (kBossStageWads).
+    int solo_white_crystal_items[2800] = {0};
+    // The item for beating each boss: "Defeat <boss>", the one check for the crystals a boss hands out.
+    int solo_boss_items[8] = {0};
     uint8_t checks_claimed[24] = {0};
     uint8_t extra_checks[8] = {0};
-    uint8_t white_crystals_claimed[20][13] = {{0}};
+    uint8_t white_crystals_claimed[28][13] = {{0}}; // [crystal stage][bit per number]; 20..27 are the boss stages
 
     // Player runtime state
     std::string current_wad = "T1L1M001";

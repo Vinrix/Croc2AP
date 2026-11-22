@@ -1,5 +1,5 @@
 {
- "_about": "Per-stage logic. Atoms: TW Tail Whack, BS Butt Stomp, HJ High Jump (needs BS too), LJ Long Jump, CC Climbing Claws, PG Power Gloves, LW Lever Wrench, VL Vehicle License, JB orange/blue jelly, JG lime/green jelly, JP strawberry/purple jelly, CG Clockwork Gobbo, MC Mine Cart, GG the stage's Golden Gobbo area (all five of its coloured crystals), TH carry and throw an object (Power Gloves). '&' and, '|' or, '' nothing. A crystal number's rule = default & (box rule if it is a box crystal) & every matching entry in rules. Sources: StrategyWiki walkthrough and the GameFAQs guide by Robshi, matched to crystal clusters by landmarks (tools/crystal_clusters.py). 'markers' gives how many jelly points of each kind and Clockwork Gobbo markers a stage has; the totals are how many of each consumable must have been collected before a check behind one counts as in logic. 'entry' is what it takes to get into the stage at all; it is added to every check of the stage.",
+ "_about": "Per-stage logic. Atoms: TW Tail Whack, BS Butt Stomp, HJ High Jump (needs BS too), LJ Long Jump, CC Climbing Claws, PG Power Gloves, LW Lever Wrench, VL Vehicle License, JB orange/blue jelly, JG lime/green jelly, JP strawberry/purple jelly, CG Clockwork Gobbo, MC Mine Cart, GG the stage's Golden Gobbo area (all five of its coloured crystals), TH carry and throw an object (Power Gloves). '&' and, '|' or, '' nothing. A crystal number's rule = default & (box rule if it is a box crystal) & every matching entry in rules. Sources: StrategyWiki walkthrough and the GameFAQs guide by Robshi, matched to crystal clusters by landmarks (tools/crystal_clusters.py). 'markers' gives how many jelly points of each kind and Clockwork Gobbo markers a stage has; the totals are how many of each consumable must have been collected before a check behind one counts as in logic. 'entry' is what it takes to get into the stage at all; it is added to every check of the stage. Boss stages (T1B1 .. T4B2) have 'defeat' (what beating the boss takes) and the same crystal fields as a stage; the crystals a boss hands out when beaten are not numbered (that award is the check 'Defeat <boss>').",
  "T1L2": {
   "name": "Find the Key! Save the Gobbo!",
   "default": "",
@@ -587,5 +587,71 @@
   "golden": "",
   "clear": "TW&LW",
   "notes": "Fifteen boxes, three rings of eight and one loose crystal on a running-and-jumping climb. The level ends by hitting the valve with the tail."
+ },
+ "T1B1": {
+  "name": "Soveena The Squid",
+  "defeat": "CC&PG&TW&BS",
+  "default": "CC",
+  "box": "BS",
+  "free": [
+   [
+    "7-11,46-50",
+    "",
+    "the two boxes by the entrance, before the monkey bars"
+   ]
+  ],
+  "rules": [
+   [
+    "1-5,22-26",
+    "HJ",
+    "the two boxes on top of the monkey bars, reached by a triple jump"
+   ]
+  ],
+  "notes": "Two boxes by the entrance, then monkey bars over the water with all twenty loose crystals along them; two boxes sit on top of the bars (triple jump) and two more are dropped to from the bars (GameFAQs guide, and Vinrix's run of 2026-11-21). The door to Soveena is past the bars. She is beaten by carrying bomb boxes across the barrels and throwing them."
+ },
+ "T1B2": {
+  "name": "Cannon Boat Keith",
+  "defeat": "TW&VL",
+  "default": "",
+  "box": "BS",
+  "notes": "A path of loose crystals, skeleton Dantinis and lava pits that are jumped. Keith is beaten by firing the three jetty cannons with the tail. (Vehicle License is kept from the earlier boss list.)"
+ },
+ "T2B1": {
+  "name": "Flavio the Thermal Fish",
+  "defeat": "TW&BS",
+  "default": "",
+  "notes": "No loose or box crystals."
+ },
+ "T2B2": {
+  "name": "Lava Lamp Larry",
+  "defeat": "TW&PG&LW",
+  "default": "",
+  "notes": "No loose or box crystals."
+ },
+ "T3B1": {
+  "name": "Venus Fly Von-Trappe",
+  "defeat": "TW&PG",
+  "default": "",
+  "box": "BS&HJ",
+  "notes": "Ten boxes through lava rooms and two caves. One is dropped to with a triple jump; which one is not known from the guide, so every box asks for the High Jump. Venus is beaten by throwing rocks down the ramp."
+ },
+ "T3B2": {
+  "name": "The Village Masher",
+  "defeat": "PG&BS&LW",
+  "default": "",
+  "box": "BS&LJ&CC",
+  "notes": "Ten boxes. After the first, the way on is a flip jump across the fly traps and a climbable wall; which box is the first is not known from the guide, so every box asks for both. The Masher is beaten by carrying a bucket of water and throwing it in."
+ },
+ "T4B1": {
+  "name": "Dante's Peak",
+  "defeat": "TW&BS&CC",
+  "default": "",
+  "notes": "No loose or box crystals."
+ },
+ "T4B2": {
+  "name": "Dante's Final Fight",
+  "defeat": "TW&BS&CC&PG&LW",
+  "default": "",
+  "notes": "No loose or box crystals."
  }
 }

@@ -26,6 +26,13 @@ NAMES = ['Find the Key! Save the Gobbo!', 'Find 5 Lost Treasure Chests', "Get th
          "KaBooom! It's Roger Red Ant", 'Find the Wheels in the Jungle!', 'Find the Wheels in the Mine!',
          'Race Day at Goldrock', "Climb The Devil's Tower", 'Save 50 Trapped Gobbos!', 'Save 30 Gobbo babies!',
          'Up the Waterfall', 'Bride of the Dungeon of Defright', "Goo Man Chu's Tower"]
+# The boss stages, in the order of kBossWads in the hook. Their loose and box crystals are numbered like a
+# stage's, as stage numbers 20..27. The crystals a boss hands out when it is beaten are not numbered: that
+# award is one check, "Defeat <boss>".
+BOSS_STAGES = ['T1B1', 'T1B2', 'T2B1', 'T2B2', 'T3B1', 'T3B2', 'T4B1', 'T4B2']
+BOSS_NAMES = ['Soveena The Squid', 'Cannon Boat Keith', 'Flavio the Thermal Fish', 'Lava Lamp Larry',
+              'Venus Fly Von-Trappe', 'The Village Masher', "Dante's Peak", "Dante's Final Fight"]
+BOSS_STAGE_BASE = 20
 LOOSE, BOX, RING, AWARD = 0, 1, 2, 3
 KIND = {LOOSE: 'crystal', BOX: 'smash box (5)', RING: 'ring of crystals (8)', AWARD: 'awarded'}
 
@@ -78,6 +85,24 @@ def main():
         if placed < 100:
             rows.append((si, prefix + 'M001', AWARD, 0, 0, 0, placed + 1, 100 - placed))
             md.append('| %d-100 | awarded by the level | | |' % (placed + 1))
+        md.append('')
+    md += ['# Boss stages', '',
+           'The loose and box crystals of a boss stage are checks too, named "<boss> - White Crystal N". The crystals',
+           'a boss hands out when it is beaten are not numbered: that award is the one check "Defeat <boss>".', '']
+    for bi, prefix in enumerate(BOSS_STAGES):
+        src, placed = stage_sources(root, prefix)
+        if placed > 100:
+            raise SystemExit('%s has %d placed crystals' % (prefix, placed))
+        print('%s %-34s placed %3d' % (prefix, BOSS_NAMES[bi], placed))
+        md += ['## %s %s' % (prefix, BOSS_NAMES[bi]), '']
+        if not src:
+            md += ['No loose or box crystals.', '']
+            continue
+        md += ['| Numbers | What | Map | Position |', '|---|---|---|---|']
+        for wad, kind, x, y, z, first, count, name in src:
+            rows.append((BOSS_STAGE_BASE + bi, wad, kind, x, y, z, first, count))
+            num = str(first) if count == 1 else '%d-%d' % (first, first + count - 1)
+            md.append('| %s | %s | %s | %d, %d, %d |' % (num, KIND[kind] if kind != BOX else name + ' (5)', wad, x, y, z))
         md.append('')
     if write:
         repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

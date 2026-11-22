@@ -412,8 +412,9 @@ class TestCroc2Archipelago(unittest.TestCase):
         )
 
         # Default location count: 187 base checks - 15 Trophy Challenges (not detectable in-game)
-        # + 2000 White Crystal checks (100 per stage * 20 stages) = 2172
-        self.assertEqual(len(unfilled), 2172)
+        # + 2000 White Crystal checks (100 per stage * 20 stages)
+        # + 200 boss stage crystals (50 each in Soveena, Cannon Boat Keith, Venus and the Village Masher) = 2372
+        self.assertEqual(len(unfilled), 2372)
 
         # Door 1 is open from the start, so it must lead to a stage with checks reachable on a plain jump:
         # Find the Key! Save the Gobbo! or Save the Bird from the Thief (docs/logic.md).

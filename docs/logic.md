@@ -393,3 +393,93 @@ Fifteen boxes, three rings of eight and one loose crystal on a running-and-jumpi
 |---|---|
 | Stage clear | Lever Wrench + Tail Whack |
 
+# Boss stages
+
+The loose and box crystals of a boss stage are checks ("<boss> - White Crystal N"). What the boss hands out
+when it is beaten is one check, "Defeat <boss>". A boss door only appears once its village's stages are
+cleared (Dante's Peak: the first two Inca stages), so every check below needs that as well.
+
+## T1B1 Soveena The Squid
+
+Two boxes by the entrance, then monkey bars over the water with all twenty loose crystals along them; two boxes sit on top of the bars (triple jump) and two more are dropped to from the bars (GameFAQs guide, and Vinrix's run of 2026-11-21). The door to Soveena is past the bars. She is beaten by carrying bomb boxes across the barrels and throwing them.
+
+| Needs | White crystal numbers |
+|---|---|
+| Butt Stomp + Climbing Claws + High Jump | 1-5, 22-26 (10) |
+| Climbing Claws | 6, 27-45 (20) |
+| Butt Stomp | 7-11, 46-50 (10) |
+| Butt Stomp + Climbing Claws | 12-21 (10) |
+
+| Check | Needs |
+|---|---|
+| Defeat Soveena The Squid | Butt Stomp + Climbing Claws + Power Gloves + Tail Whack |
+
+## T1B2 Cannon Boat Keith
+
+A path of loose crystals, skeleton Dantinis and lava pits that are jumped. Keith is beaten by firing the three jetty cannons with the tail. (Vehicle License is kept from the earlier boss list.)
+
+| Needs | White crystal numbers |
+|---|---|
+| nothing | 1-25, 41-50 (35) |
+| Butt Stomp | 26-40 (15) |
+
+| Check | Needs |
+|---|---|
+| Defeat Cannon Boat Keith | Tail Whack + Vehicle License |
+
+## T2B1 Flavio the Thermal Fish
+
+No loose or box crystals.
+
+| Check | Needs |
+|---|---|
+| Defeat Flavio the Thermal Fish | Butt Stomp + Tail Whack |
+
+## T2B2 Lava Lamp Larry
+
+No loose or box crystals.
+
+| Check | Needs |
+|---|---|
+| Defeat Lava Lamp Larry | Lever Wrench + Power Gloves + Tail Whack |
+
+## T3B1 Venus Fly Von-Trappe
+
+Ten boxes through lava rooms and two caves. One is dropped to with a triple jump; which one is not known from the guide, so every box asks for the High Jump. Venus is beaten by throwing rocks down the ramp.
+
+| Needs | White crystal numbers |
+|---|---|
+| Butt Stomp + High Jump | 1-50 (50) |
+
+| Check | Needs |
+|---|---|
+| Defeat Venus Fly Von-Trappe | Power Gloves + Tail Whack |
+
+## T3B2 The Village Masher
+
+Ten boxes. After the first, the way on is a flip jump across the fly traps and a climbable wall; which box is the first is not known from the guide, so every box asks for both. The Masher is beaten by carrying a bucket of water and throwing it in.
+
+| Needs | White crystal numbers |
+|---|---|
+| Butt Stomp + Climbing Claws + Long Jump | 1-50 (50) |
+
+| Check | Needs |
+|---|---|
+| Defeat The Village Masher | Butt Stomp + Lever Wrench + Power Gloves |
+
+## T4B1 Dante's Peak
+
+No loose or box crystals.
+
+| Check | Needs |
+|---|---|
+| Defeat Dante's Peak | Butt Stomp + Climbing Claws + Tail Whack |
+
+## T4B2 Dante's Final Fight
+
+No loose or box crystals.
+
+| Check | Needs |
+|---|---|
+| Defeat Dante's Final Fight | Butt Stomp + Climbing Claws + Lever Wrench + Power Gloves + Tail Whack |
+
