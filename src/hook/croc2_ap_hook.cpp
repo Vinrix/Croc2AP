@@ -3671,6 +3671,43 @@ static MapCoords resolve_map_load_locked(const MapCoords& req) {
     const std::string req_wad = coords_to_wad(req);
     const int door_idx = find_stage_entrance_index(req_wad);
 
+    // Boss doors: a boss stage can only be entered from its village once every stage behind that village's doors
+    // has been cleared (Dante's Peak: the two real Inca doors), and a village's second boss once the first is
+    // beaten. The game's own rule is looser for a village's first boss: in Sailor Village the gate on the way to
+    // Soveena opens with any three of the five stages cleared, which is how a boss stage was reached with two
+    // stages still to do. The seed logic counts on all of them (solo_boss_open), so the door is held to that.
+    // A "cleared" mark borrowed for a door (cross-village shuffle) counts: the stage behind that door was cleared.
+    if (is_hub_coords(g_last_loaded) && g_state.is_randomizer_active()) {
+        int boss = -1;
+        for (int b = 0; b < 8; ++b) {
+            if (req_wad == kBossWads[b]) { boss = b; break; }
+        }
+        if (boss >= 0) {
+            const int v = boss / 2;
+            const int first_door = v * 5;
+            const int last_door = v == 3 ? (boss == 6 ? 16 : 18) : v * 5 + 4;
+            int cleared = 0;
+            for (int d = first_door; d <= last_door; ++d) {
+                MapCoords m{};
+                if (wad_to_coords(kStageDoors[d].vanilla_wad, m) && map_clear_flag_set(m)) ++cleared;
+            }
+            const int needed = last_door - first_door + 1;
+            MapCoords first_boss{};
+            const bool first_beaten = !(boss & 1) ||
+                                      (wad_to_coords(kBossWads[boss - 1], first_boss) && map_clear_flag_set(first_boss));
+            if (cleared < needed || !first_beaten) {
+                const std::string why = cleared < needed
+                    ? "Clear every stage here first (" + std::to_string(cleared) + " of " + std::to_string(needed) + ")"
+                    : std::string("Beat ") + (kBossNames[boss - 1] + 7) + " first"; // skip "Defeat "
+                trigger_bottom_toast_locked(false, why + "!", ItemImportance::TRAP, "Padlock", "Croc", "Boss door is closed!");
+                g_state.add_log(std::string("Boss door closed: ") + (kBossNames[boss] + 7) + ". " + why + ".");
+                debug_log_locked(std::string("BOSS door closed: ") + kBossWads[boss] + " cleared " + std::to_string(cleared) +
+                                 "/" + std::to_string(needed) + (first_beaten ? "" : ", first boss not beaten"));
+                return block_stage_load_locked(req);
+            }
+        }
+    }
+
     if (is_hub_coords(g_last_loaded) && door_idx >= 0) {
         // Locked door (Sailor Village Door 1 is open from the start)
         if (g_state.lock_level_access && door_idx > 0 && g_state.is_randomizer_active()) {
